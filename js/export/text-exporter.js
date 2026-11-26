@@ -4,7 +4,11 @@
 function copyProgressionText() {
     if (state.sequence.length === 0) return;
     const summary = state.sequence
-        .map((c, idx) => `${idx + 1}. ${c.name} (${c.roman}) [${c.notes.map(midiToNoteName).join('-')}]`)
+        .map((c, idx) => {
+            const effRate = typeof getEffectiveChordArpRate === 'function' ? getEffectiveChordArpRate(c) : 'off';
+            const arpTag = effRate !== 'off' && ARP_RATES[effRate] ? ` {Arp ${ARP_RATES[effRate].shortLabel}}` : '';
+            return `${idx + 1}. ${c.name} (${c.roman})${arpTag} [${c.notes.map(midiToNoteName).join('-')}]`;
+        })
         .join('  |  ');
 
     const textArea = document.createElement('textarea');

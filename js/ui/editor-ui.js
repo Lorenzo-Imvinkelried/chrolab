@@ -10,6 +10,7 @@ function renderEditor() {
         badge.textContent = 'Ningún acorde seleccionado';
         notesList.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">Selecciona o añade un acorde en la secuencia para editar sus notas.</div>`;
         renderPianoRoll(null);
+        if (typeof renderChordSubstitutions === 'function') renderChordSubstitutions();
         return;
     }
 
@@ -63,6 +64,7 @@ function renderEditor() {
     }).join('');
 
     renderPianoRoll(chord, chordRootPc);
+    if (typeof renderChordSubstitutions === 'function') renderChordSubstitutions();
 }
 
 function nudgeSingleNote(oldMidi, deltaSemitones) {
@@ -72,7 +74,7 @@ function nudgeSingleNote(oldMidi, deltaSemitones) {
     chord.notes = chord.notes.map(m => (m === oldMidi ? newMidi : m));
     refreshChordMetadata(chord);
     playEPNote(newMidi, 0.55);
-    setTimeout(() => playEPChord(chord.notes, 0.8), 140);
+    setTimeout(() => playEPChord(chord.notes, 0.8, chord.arpRate), 140);
     renderSequenceTimeline();
     renderEditor();
 }
@@ -86,7 +88,7 @@ function removeSingleNote(midiToRemove) {
     }
     chord.notes = chord.notes.filter(m => m !== midiToRemove);
     refreshChordMetadata(chord);
-    playEPChord(chord.notes, 0.8);
+    playEPChord(chord.notes, 0.8, chord.arpRate);
     renderSequenceTimeline();
     renderEditor();
 }
@@ -98,7 +100,7 @@ function addManualNoteToSelectedChord() {
     if (!chord.notes.includes(midi)) {
         chord.notes.push(midi);
         refreshChordMetadata(chord);
-        playEPChord(chord.notes, 0.9);
+        playEPChord(chord.notes, 0.9, chord.arpRate);
         renderSequenceTimeline();
         renderEditor();
     } else {
@@ -109,5 +111,5 @@ function addManualNoteToSelectedChord() {
 
 function previewSelectedChord() {
     const chord = state.sequence[state.selectedSeqIndex];
-    if (chord) playEPChord(chord.notes, 1.0);
+    if (chord) playEPChord(chord.notes, 1.0, chord.arpRate);
 }

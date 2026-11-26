@@ -28,6 +28,19 @@ const SYNTH_PATCHES = {
             crystal: 75
         }
     },
+    hyperpop_sparkle: {
+        id: 'hyperpop_sparkle',
+        name: '⚡ Hyperpop / Glitch Crystal Lead (PC Music)',
+        badge: 'Hyperpop + Cristal FM',
+        defaults: {
+            volume: 84,
+            bell: 82,
+            tremolo: 48,
+            release: 11,
+            strum: 10,
+            crystal: 68
+        }
+    },
     prog_house_pluck: {
         id: 'prog_house_pluck',
         name: '🔥 Progressive House Pluck (Deadmau5 / Prydz)',

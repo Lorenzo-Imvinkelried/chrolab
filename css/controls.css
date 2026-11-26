@@ -29,3 +29,15 @@ input[type=range]::-webkit-slider-thumb:hover {
     transform: scale(1.2);
     background-color: #7dd3fc;
 }
+
+/* Editable BPM numeric input without clunky spinners */
+.bpm-number-input::-webkit-outer-spin-button,
+.bpm-number-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.bpm-number-input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}

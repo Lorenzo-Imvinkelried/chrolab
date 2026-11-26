@@ -16,17 +16,6 @@ function initApp() {
         `<option value="${key}" ${key === state.scaleKey ? 'selected' : ''}>${sc.name}</option>`
     ).join('');
 
-    const presetContainer = document.getElementById('presetButtonsContainer');
-    presetContainer.innerHTML = PROGRESSION_PRESETS.map(p => `
-        <button onclick="applyProgressionPreset('${p.id}')" 
-            class="px-2.5 py-2 rounded-xl bg-[#1a2438] hover:bg-fuchsia-500/20 border border-slate-700/80 hover:border-fuchsia-500/50 text-left transition group flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-bold text-slate-100 group-hover:text-fuchsia-300 truncate">${p.name}</span>
-            </div>
-            <span class="text-[10px] font-mono-code text-slate-400 group-hover:text-fuchsia-200/80 truncate mt-0.5">${p.desc}</span>
-        </button>
-    `).join('');
-
     const manualSelect = document.getElementById('manualAddNoteSelect');
     let manualOptions = '';
     for (let m = 83; m >= 36; m--) {
@@ -35,10 +24,23 @@ function initApp() {
     manualSelect.innerHTML = manualOptions;
 
     document.getElementById('bpmSlider').value = state.bpm;
-    document.getElementById('bpmValue').textContent = state.bpm;
+    const bpmInput = document.getElementById('bpmInput');
+    if (bpmInput) bpmInput.value = state.bpm;
 
+    initGeneratorUI();
+    initArpUI();
+    initFavoritesStore();
     regenerateScalePalette();
-    applyProgressionPreset('nina_glassy', false);
+
+    if (state.favorites.length > 0) {
+        loadFavoriteIntoSequence(state.favorites[0].id, false);
+    } else {
+        triggerSmartProgressionGenerator(false);
+    }
+
+    renderFavoritesList();
+    syncFavoriteButtonsState();
+    initRecorderUI();
     setupGlobalEvents();
 }
 

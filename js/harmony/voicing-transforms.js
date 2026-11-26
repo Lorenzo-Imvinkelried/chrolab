@@ -41,8 +41,9 @@ function applyPedalToneToSequence() {
 
     renderSequenceTimeline();
     renderEditor();
-    if (state.sequence[state.selectedSeqIndex]) {
-        playEPChord(state.sequence[state.selectedSeqIndex].notes, 1.0);
+    if (state.sequence[state.selectedSeqIndex] && !state.isPlaying) {
+        const sel = state.sequence[state.selectedSeqIndex];
+        playEPChord(sel.notes, 1.0, sel.arpRate);
     }
     showToast(`✨ Nota Pedal Aguda (${midiToNoteName(highTonic)} + ${midiToNoteName(highFifth)}) clavada sin choques`);
 }
@@ -57,8 +58,9 @@ function applyLushClusterToSequence() {
 
     renderSequenceTimeline();
     renderEditor();
-    if (state.sequence[state.selectedSeqIndex]) {
-        playEPChord(state.sequence[state.selectedSeqIndex].notes, 1.0);
+    if (state.sequence[state.selectedSeqIndex] && !state.isPlaying) {
+        const sel = state.sequence[state.selectedSeqIndex];
+        playEPChord(sel.notes, 1.0, sel.arpRate);
     }
     showToast('🌸 Voicings Lush (9na limpia sin choques de semitono) aplicados a toda la secuencia');
 }
@@ -96,8 +98,9 @@ function humanizeSequenceVoicings() {
 
     renderSequenceTimeline();
     renderEditor();
-    if (state.sequence[state.selectedSeqIndex]) {
-        playEPChord(state.sequence[state.selectedSeqIndex].notes, 1.0);
+    if (state.sequence[state.selectedSeqIndex] && !state.isPlaying) {
+        const sel = state.sequence[state.selectedSeqIndex];
+        playEPChord(sel.notes, 1.0, sel.arpRate);
     }
     showToast('Enlaces de voces (Voice Leading) optimizados suavemente');
 }
@@ -160,7 +163,9 @@ function transformSelectedChord(action) {
 
     chord.notes = Array.from(new Set(notes)).sort((a, b) => a - b);
     refreshChordMetadata(chord);
-    playEPChord(chord.notes, 0.95);
+    if (!state.isPlaying) {
+        playEPChord(chord.notes, 0.95, chord.arpRate);
+    }
     renderSequenceTimeline();
     renderEditor();
 }

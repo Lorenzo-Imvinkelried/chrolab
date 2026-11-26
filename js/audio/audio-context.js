@@ -3,12 +3,15 @@
  */
 let audioCtx = null;
 let masterGain = null;
+let metronomeGain = null;
 let masterCompressor = null;
 let airShelfEQ = null;
 let tremoloGain = null;
 let tremoloLFO = null;
 let tremoloDepthGain = null;
 let saturationNode = null;
+let sequencerVoiceBus = null;
+let previewVoiceBus = null;
 let reverbConvolver = null;
 let reverbWetGain = null;
 let delayWetGain = null;
@@ -83,14 +86,27 @@ function initAudioEngine() {
     airShelfEQ.frequency.value = 7500;
     airShelfEQ.gain.value = 3.2;
 
-    // 3. Master Gain
+    // 3. Master Gain (Bus independiente de Acordes / Sintetizador)
     masterGain = audioCtx.createGain();
     masterGain.gain.value = state.synth.volume * 0.82;
+
+    // 3b. Bus independiente de Volumen del Metrónomo / Tempo
+    metronomeGain = audioCtx.createGain();
+    metronomeGain.gain.value = state.recorder ? state.recorder.metronomeVolume : 0.75;
+    metronomeGain.connect(audioCtx.destination);
 
     // 4. Saturación Analógica Cálida (punto de entrada de las voces)
     saturationNode = audioCtx.createWaveShaper();
     saturationNode.curve = makeWarmSaturationCurve(1.25);
     saturationNode.oversample = '2x';
+
+    sequencerVoiceBus = audioCtx.createGain();
+    sequencerVoiceBus.gain.value = 1.0;
+    sequencerVoiceBus.connect(saturationNode);
+
+    previewVoiceBus = audioCtx.createGain();
+    previewVoiceBus.gain.value = 1.0;
+    previewVoiceBus.connect(saturationNode);
 
     // 5. Etapa de Movimiento / Trémolo
     tremoloGain = audioCtx.createGain();
@@ -163,4 +179,36 @@ function initAudioEngine() {
     airShelfEQ.connect(masterCompressor);
     masterCompressor.connect(masterGain);
     masterGain.connect(audioCtx.destination);
+}
+
+function flushSequencerVoices() {
+    if (!audioCtx || !sequencerVoiceBus || !saturationNode) return;
+    const oldBus = sequencerVoiceBus;
+    const now = audioCtx.currentTime;
+    oldBus.gain.cancelScheduledValues(now);
+    oldBus.gain.setValueAtTime(Math.max(0.0001, oldBus.gain.value), now);
+    oldBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+    setTimeout(() => {
+        try { oldBus.disconnect(); } catch (_) {}
+    }, 45);
+
+    sequencerVoiceBus = audioCtx.createGain();
+    sequencerVoiceBus.gain.value = 1.0;
+    sequencerVoiceBus.connect(saturationNode);
+}
+
+function flushPreviewVoices() {
+    if (!audioCtx || !previewVoiceBus || !saturationNode) return;
+    const oldBus = previewVoiceBus;
+    const now = audioCtx.currentTime;
+    oldBus.gain.cancelScheduledValues(now);
+    oldBus.gain.setValueAtTime(Math.max(0.0001, oldBus.gain.value), now);
+    oldBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+    setTimeout(() => {
+        try { oldBus.disconnect(); } catch (_) {}
+    }, 45);
+
+    previewVoiceBus = audioCtx.createGain();
+    previewVoiceBus.gain.value = 1.0;
+    previewVoiceBus.connect(saturationNode);
 }

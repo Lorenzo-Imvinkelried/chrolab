@@ -1,47 +1,59 @@
 /**
- * Responsabilidad: Controlador de interfaz del Generador Inteligente de Progresiones (lectura de parámetros y actualización visual).
+ * Responsabilidad: Controlador de interfaz del Generador Infinito de Arreglos (lectura de parámetros, disparo procedural y estado visual).
  */
-function triggerSmartProgressionGenerator() {
+function initGeneratorUI() {
+    const worldSelect = document.getElementById('genWorldSelect');
+    if (worldSelect && typeof GENERATOR_WORLD_OPTIONS !== 'undefined') {
+        worldSelect.innerHTML = GENERATOR_WORLD_OPTIONS.map(w =>
+            `<option value="${w.id}" ${w.id === 'random_all' ? 'selected' : ''}>${w.label}</option>`
+        ).join('');
+    }
+}
+
+function triggerSmartProgressionGenerator(playPreview = true) {
+    const worldSelect = document.getElementById('genWorldSelect');
     const lengthSelect = document.getElementById('genLengthSelect');
-    const sharedSelect = document.getElementById('genSharedScaleSelect');
     const styleSelect = document.getElementById('genStyleSelect');
     const rhythmSelect = document.getElementById('genRhythmSelect');
 
     const options = {
+        worldId: worldSelect ? worldSelect.value : 'random_all',
         length: lengthSelect ? parseInt(lengthSelect.value, 10) : 4,
-        sharedMode: sharedSelect ? sharedSelect.value : 'balanced',
-        voicingStyle: styleSelect ? styleSelect.value : 'lush_voice_leading',
+        voicingStyle: styleSelect ? styleSelect.value : 'auto_world',
         rhythmMode: rhythmSelect ? rhythmSelect.value : 'even'
     };
 
     const result = generateSmartProgression(options);
-    state.sequence = result.sequence;
+    state.sequence = result.sequence.map(c => ({ ...c, arpRate: c.arpRate || 'global' }));
+    if (state.arp.activePresetId === 'dynamic_contrast' && typeof applyDynamicArpCurveToSequence === 'function') {
+        applyDynamicArpCurveToSequence(false);
+    }
+
     state.selectedSeqIndex = 0;
+    state.activeFavoriteId = null;
+    state.chordSwapUndoStack = [];
+    state.substituterCycleIndices = {};
+    state.lastGeneratedVibe = result.worldTag || '✨ Arreglo';
 
     renderSequenceTimeline();
     renderEditor();
-    updateGeneratorStatusBadge(result.usedSharedScales);
+    updateGeneratorStatusBadge(result.worldTag, result.blueprintTag);
 
-    if (state.sequence[0]) {
-        playEPChord(state.sequence[0].notes, 1.05);
+    if (playPreview && state.sequence[0] && !state.isPlaying) {
+        playEPChord(state.sequence[0].notes, 1.05, state.sequence[0].arpRate);
     }
 
-    const chordSummary = state.sequence.map(c => c.name).join(' → ');
-    showToast(`✨ Nueva progresión (${state.sequence.length} acordes): ${chordSummary}`);
+    if (playPreview) {
+        const chordSummary = state.sequence.map(c => c.name).join(' → ');
+        showToast(`${result.worldTag} (${result.blueprintTag}): ${chordSummary}`);
+    }
 }
 
-function updateGeneratorStatusBadge(usedSharedScales) {
+function updateGeneratorStatusBadge(worldTag, blueprintTag) {
     const badge = document.getElementById('genSharedScalesBadge');
     if (!badge) return;
 
-    const mainScaleName = SCALES[state.scaleKey].name.split(' (')[0];
     const rootName = NOTE_NAMES[state.rootPitchClass];
-
-    if (!usedSharedScales || usedSharedScales.length === 0) {
-        badge.textContent = `100% Diatónica en ${rootName} ${mainScaleName}`;
-        badge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
-    } else {
-        badge.textContent = `${rootName} ${mainScaleName} + ${usedSharedScales.join(' · ')}`;
-        badge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/40';
-    }
+    badge.textContent = `${rootName} · ${worldTag || 'Infinito'}${blueprintTag ? ` · ${blueprintTag}` : ''}`;
+    badge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/40 truncate max-w-[230px]';
 }

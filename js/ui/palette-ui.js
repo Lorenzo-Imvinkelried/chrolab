@@ -73,6 +73,7 @@ function regenerateScalePalette() {
     renderPaletteGrid();
     renderBorrowedPaletteGrid();
     renderSequenceTimeline();
+    if (typeof renderRecorderPads === 'function') renderRecorderPads();
 }
 
 function renderPaletteGrid() {
@@ -99,6 +100,9 @@ function renderPaletteGrid() {
                 <div class="mt-1.5 pt-1.5 border-t border-slate-800 flex items-center gap-1">
                     <button onclick="previewPaletteChord(${idx})" class="p-1 px-1.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] transition" title="Escuchar acorde">
                         <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                    <button onclick="replaceSelectedWithPalette(${idx})" class="p-1 px-1.5 rounded bg-slate-800 hover:bg-amber-500/30 text-amber-300 text-[11px] border border-slate-700/80 transition" title="Reemplazar el acorde seleccionado en la secuencia por este">
+                        <i class="fa-solid fa-right-left"></i>
                     </button>
                     <button onclick="addPaletteChordToSequence(${idx})" class="flex-1 py-1 px-1.5 rounded bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 font-semibold text-[11px] border border-cyan-500/30 transition flex items-center justify-center gap-1">
                         <i class="fa-solid fa-plus text-[9px]"></i> Añadir

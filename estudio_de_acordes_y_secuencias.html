@@ -49,17 +49,34 @@
                 <button id="btnLoop" onclick="toggleLoop()" class="p-2 px-2.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30 transition text-xs sm:text-sm" title="Repetir secuencia en bucle">
                     <i class="fa-solid fa-repeat"></i>
                 </button>
+                <button id="btnHeaderArp" onclick="toggleGlobalArp()" class="px-2.5 py-2 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition text-xs font-semibold flex items-center gap-1.5" title="Alternar entre Acordes Juntos (Bloque) y Arpegiador">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span class="hidden sm:inline">Juntos</span>
+                </button>
 
                 <div class="h-6 w-[1px] bg-slate-700 mx-1"></div>
 
                 <!-- BPM Control -->
                 <div class="flex items-center gap-2 px-2">
-                    <div class="text-right">
-                        <span class="text-[10px] uppercase tracking-wider text-slate-400 block leading-none">Tempo</span>
-                        <span id="bpmValue" class="font-mono-code font-bold text-sm text-cyan-300">118</span>
-                        <span class="text-[10px] text-slate-400">BPM</span>
+                    <div class="flex flex-col items-end">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-400 leading-none mb-0.5">Tempo</span>
+                        <div class="flex items-center gap-1">
+                            <input id="bpmInput" type="number" min="40" max="240" step="1" value="118"
+                                oninput="onBPMInputTyping(this.value)"
+                                onchange="commitBPMInput(this.value)"
+                                onblur="commitBPMInput(this.value)"
+                                onkeydown="if(event.key==='Enter'){this.blur()}"
+                                title="Escribe el tempo exacto (40–240 BPM) y pulsa Enter"
+                                class="bpm-number-input w-12 bg-[#0b101d] border border-cyan-500/40 focus:border-cyan-300 rounded-md px-1.5 py-0.5 text-right font-mono-code font-bold text-sm text-cyan-300 outline-none transition">
+                            <span class="text-[10px] text-slate-400">BPM</span>
+                        </div>
                     </div>
-                    <input id="bpmSlider" type="range" min="50" max="170" value="118" class="w-20 sm:w-24" oninput="updateBPM(this.value)">
+                    <input id="bpmSlider" type="range" min="40" max="240" value="118" class="w-20 sm:w-24" oninput="updateBPM(this.value)">
+                    <button id="btnTapTempo" type="button" onclick="registerTapTempo()"
+                        class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-mono-code font-extrabold text-[11px] tracking-wider transition active:scale-95"
+                        title="Tap Tempo: haz clic al ritmo (o pulsa tecla T) varias veces para detectar tu BPM">
+                        TAP
+                    </button>
                 </div>
 
                 <!-- Visual Beat LED Indicator -->
@@ -80,12 +97,20 @@
                     </select>
                 </div>
 
-                <div class="flex flex-col w-16 sm:w-20">
+                <div class="flex flex-col w-20 sm:w-22" title="Volumen independiente de los acordes y el sintetizador">
                     <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
-                        <span>Volumen</span>
+                        <span>Vol. Acordes</span>
                         <span id="lblVol" class="font-mono-code text-slate-200">85%</span>
                     </div>
-                    <input id="sliderVol" type="range" min="10" max="100" value="85" oninput="updateSynthParam('volume', this.value)">
+                    <input id="sliderVol" type="range" min="0" max="100" value="85" oninput="updateSynthParam('volume', this.value)">
+                </div>
+
+                <div class="flex flex-col w-20 sm:w-22" title="Volumen independiente del clic de Metrónomo / Tempo">
+                    <div class="flex justify-between text-[10px] text-amber-300/90 mb-0.5">
+                        <span>Vol. Tempo</span>
+                        <span id="lblHeaderMetroVol" class="font-mono-code text-amber-200">75%</span>
+                    </div>
+                    <input id="sliderHeaderMetroVol" type="range" min="0" max="100" value="75" oninput="onMetronomeVolumeChange(this.value)">
                 </div>
 
                 <div class="flex flex-col w-16 sm:w-20" title="Apertura de Filtro / Brillo del Sintetizador">
@@ -178,45 +203,43 @@
                     </div>
                 </div>
 
-                <!-- SMART INFINITE PROGRESSION GENERATOR (HUMANIZED & SHARED SCALES) -->
+                <!-- INFINITE STUDIO ARRANGEMENT GENERATOR -->
                 <div class="bg-[#151e32] border border-cyan-500/30 rounded-xl p-3 flex flex-col gap-2.5 shadow-inner">
                     <div class="flex flex-wrap items-center justify-between gap-1.5">
                         <span class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
-                            <i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400"></i> Generador Inteligente Infinito (Humanizado)
+                            <i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400"></i> Generador Infinito de Arreglos
                         </span>
                         <span id="genSharedScalesBadge" class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/40">
-                            Markov + Voice Leading
+                            Multi-Estilo + Voicings Pro
                         </span>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="genWorldSelect" class="text-[11px] text-slate-400 block mb-0.5">Mundo / Estilo Armónico:</label>
+                            <select id="genWorldSelect" class="w-full bg-[#0f1626] border border-slate-700 focus:border-fuchsia-400 rounded-lg px-2 py-1.5 text-xs font-medium text-white outline-none">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+
                         <div>
                             <label for="genLengthSelect" class="text-[11px] text-slate-400 block mb-0.5">Cantidad en la Progresión:</label>
                             <select id="genLengthSelect" class="w-full bg-[#0f1626] border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-1.5 text-xs font-medium text-white outline-none">
                                 <option value="2">2 Acordes (Pendular)</option>
                                 <option value="4" selected>4 Acordes (Estándar)</option>
                                 <option value="6">6 Acordes (Narrativo)</option>
-                                <option value="8">8 Acordes (Viaje Completo)</option>
+                                <option value="8">8 Acordes (Canción A+B)</option>
                             </select>
                         </div>
 
                         <div>
-                            <label for="genSharedScaleSelect" class="text-[11px] text-slate-400 block mb-0.5">Escalas Compartidas (Préstamos):</label>
-                            <select id="genSharedScaleSelect" class="w-full bg-[#0f1626] border border-slate-700 focus:border-fuchsia-400 rounded-lg px-2 py-1.5 text-xs font-medium text-white outline-none">
-                                <option value="none">Ninguna (100% Escala Actual)</option>
-                                <option value="subtle">Sutil (1 Préstamo Emotivo)</option>
-                                <option value="balanced" selected>Equilibrado (Eólica / Dórica / Lidia)</option>
-                                <option value="adventurous">Exploración (Multi-Escala + Dom. Sec.)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="genStyleSelect" class="text-[11px] text-slate-400 block mb-0.5">Estilo Humano y Voicing:</label>
+                            <label for="genStyleSelect" class="text-[11px] text-slate-400 block mb-0.5">Voicing y Textura:</label>
                             <select id="genStyleSelect" class="w-full bg-[#0f1626] border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-1.5 text-xs font-medium text-white outline-none">
-                                <option value="lush_voice_leading" selected>Lush 9nas + Enlace Suave</option>
-                                <option value="pedal_crystal">Pedal Agudo (Ninajirachi / Porter)</option>
-                                <option value="cinematic_slash">Bajo Melódico (Slash Chords)</option>
-                                <option value="neosoul_close">Voces Cercanas (Neo-Soul / Rhodes)</option>
+                                <option value="auto_world" selected>✨ Automático (Propio del Estilo)</option>
+                                <option value="pedal_crystal">📌 Pedal Agudo (Ninajirachi / Porter)</option>
+                                <option value="lush_voice_leading">🌸 Lush 9nas + Enlace Suave</option>
+                                <option value="cinematic_slash">🌊 Bajo Melódico (Slash Chords)</option>
+                                <option value="neosoul_close">🎹 Voces Cercanas (Neo-Soul / Rhodes)</option>
                             </select>
                         </div>
 
@@ -225,25 +248,39 @@
                             <select id="genRhythmSelect" class="w-full bg-[#0f1626] border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-1.5 text-xs font-medium text-white outline-none">
                                 <option value="even" selected>4 Tiempos por Acorde</option>
                                 <option value="passing">Dinámico (Con Acordes de Paso 2t)</option>
+                                <option value="surprise">🎲 Variado (Mixto)</option>
                             </select>
                         </div>
                     </div>
 
-                    <button onclick="triggerSmartProgressionGenerator()" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-fuchsia-500 hover:from-cyan-400 hover:via-blue-400 hover:to-fuchsia-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-dice-magic"></i>
-                        <span>✨ Mezclar y Crear Progresión Inteligente (1 Clic)</span>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button onclick="triggerSmartProgressionGenerator()" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-fuchsia-500 hover:from-cyan-400 hover:via-blue-400 hover:to-fuchsia-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-shuffle"></i>
+                            <span>✨ Generar Arreglo Infinito</span>
+                        </button>
+                        <button id="btnFavFromGenerator" onclick="toggleFavoriteCurrentSequence()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/50 font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shrink-0" title="Guardar el arreglo actual en Mis Favoritos">
+                            <i class="fa-regular fa-star"></i>
+                            <span class="hidden sm:inline">Favorito</span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Quick Progression Generator (EDM, Ninajirachi & Scale-Breakers) -->
+                <!-- USER FAVORITES LIBRARY (PERSISTENT IN LOCALSTORAGE) -->
                 <div class="border-t border-slate-800/90 pt-3">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-bold text-fuchsia-300 flex items-center gap-1.5">
-                            <i class="fa-solid fa-bolt"></i> Presets Fijos de Referencia:
-                        </span>
-                        <span class="text-[10px] text-slate-400">Con préstamos y 9nas</span>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-star"></i> Mis Favoritos
+                            </span>
+                            <span id="favoritesCountBadge" class="text-[10px] font-mono-code px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-500/30">
+                                8 guardados
+                            </span>
+                        </div>
+                        <button onclick="toggleFavoriteCurrentSequence()" class="text-[11px] font-semibold text-amber-300 hover:text-amber-200 transition flex items-center gap-1" title="Guardar la secuencia actual en Favoritos">
+                            <i class="fa-solid fa-plus text-[10px]"></i> Guardar actual
+                        </button>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[155px] overflow-y-auto pr-1" id="presetButtonsContainer">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[168px] overflow-y-auto pr-1" id="favoritesContainer">
                         <!-- Populated via JS -->
                     </div>
                 </div>
@@ -313,6 +350,9 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnFavFromTimeline" onclick="toggleFavoriteCurrentSequence()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 text-xs font-bold transition flex items-center gap-1.5" title="Guardar esta secuencia en Mis Favoritos">
+                        <i class="fa-regular fa-star text-amber-300"></i> Guardar Favorito
+                    </button>
                     <button onclick="exportProgressionMIDI()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Descargar archivo MIDI (.mid) para arrastrar directo a FL Studio">
                         <i class="fa-solid fa-download"></i> Descargar MIDI (FL Studio)
                     </button>
@@ -344,13 +384,193 @@
                 </div>
             </div>
 
+            <!-- ARPEGGIATOR & MULTI-SPEED ENGINE BAR (SLOW TO HYPERPOP / GLITCH) -->
+            <div class="bg-gradient-to-r from-[#141c30] via-[#181834] to-[#141c30] border border-cyan-500/30 rounded-xl p-3 flex flex-col gap-2.5 shadow-inner">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button id="btnArpMasterToggle" onclick="toggleGlobalArp()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold text-xs transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-grip-lines"></i>
+                            <span>Modo: Acordes Juntos</span>
+                        </button>
+                        <div class="text-xs text-slate-300 font-medium hidden xl:block">
+                            Elige una velocidad global o mezcla acordes lentos con ráfagas <span class="text-fuchsia-300 font-bold">⚡ Hyperpop</span> en cada tarjeta:
+                        </div>
+                    </div>
+
+                    <!-- Quick 1-Click Speed & Vibe Presets -->
+                    <div id="arpPresetButtons" class="flex flex-wrap items-center gap-1.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Detailed Arpeggiator Controls: Exact Subdivision, Direction Pattern, Octaves & Gate -->
+                <div class="pt-2 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <label for="arpRateSelect" class="text-[11px] text-slate-400 font-medium">Velocidad:</label>
+                            <select id="arpRateSelect" onchange="onArpRateChange(this.value)" class="bg-[#0e1424] border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-mono-code text-cyan-200 outline-none cursor-pointer">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <label for="arpPatternSelect" class="text-[11px] text-slate-400 font-medium">Patrón:</label>
+                            <select id="arpPatternSelect" onchange="onArpPatternChange(this.value)" class="bg-[#0e1424] border border-slate-700 focus:border-fuchsia-400 rounded-lg px-2.5 py-1 text-xs font-medium text-fuchsia-200 outline-none cursor-pointer">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <label for="arpOctaveSelect" class="text-[11px] text-slate-400 font-medium">Alcance:</label>
+                            <select id="arpOctaveSelect" onchange="onArpOctaveChange(this.value)" class="bg-[#0e1424] border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-mono-code text-amber-200 outline-none cursor-pointer">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-2 bg-[#0e1424] px-2.5 py-1 rounded-lg border border-slate-800" title="Duración de cada nota del arpegio (Corto Plucky vs Largo Legato)">
+                            <span class="text-[11px] text-slate-400">Gate:</span>
+                            <input id="arpGateSlider" type="range" min="20" max="100" value="68" class="w-16 sm:w-20" oninput="onArpGateChange(this.value)">
+                            <span id="lblArpGate" class="text-[11px] font-mono-code text-emerald-300 w-8 text-right">68%</span>
+                        </div>
+                    </div>
+
+                    <button id="btnResetChordArpOverrides" onclick="resetAllChordArpOverrides()" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-medium text-amber-300 border border-amber-500/40 transition" title="Volver todos los acordes a la misma velocidad Global">
+                        <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
+                        <span>Unificar Velocidades Individuales</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- Progression Cards Container -->
             <div id="sequenceTimeline" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2.5 min-h-[140px]">
                 <!-- Populated via JS -->
             </div>
         </section>
 
-        <!-- SECTION 3: INTERACTIVE NOTE EDITOR (PIANO ROLL & VOICING TRANSFORMER) -->
+        <!-- SECTION 3: LIVE RHYTHM RECORDER (KEYBOARD PADS 1-0 / CLICK + METRONOME + SMART QUANTIZE + MIDI) -->
+        <section class="bg-[#111827] border border-rose-500/30 rounded-2xl p-4 shadow-xl flex flex-col gap-3">
+            <!-- Header & Transport Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-rose-400 flex items-center gap-2">
+                        <i class="fa-solid fa-microphone-lines"></i> 4. Grabador de Ritmo en Vivo (Teclado 1–0 / Clic)
+                    </h2>
+                    <span id="recStatusBadge" class="text-[11px] font-mono-code px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                        Listo · Toca teclas 1–0 o haz clic en los pads
+                    </span>
+                </div>
+
+                <!-- Live Recording Beat LEDs -->
+                <div class="flex items-center gap-2 bg-[#0b101b] px-3 py-1.5 rounded-xl border border-slate-800" title="Pulso del Metrónomo / Grabación">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 mr-1">Pulso</span>
+                    <div id="recBeatDot0" class="w-2.5 h-2.5 rounded-full bg-slate-700 transition-all"></div>
+                    <div id="recBeatDot1" class="w-2.5 h-2.5 rounded-full bg-slate-700 transition-all"></div>
+                    <div id="recBeatDot2" class="w-2.5 h-2.5 rounded-full bg-slate-700 transition-all"></div>
+                    <div id="recBeatDot3" class="w-2.5 h-2.5 rounded-full bg-slate-700 transition-all"></div>
+                </div>
+            </div>
+
+            <!-- Recorder Action & Smart Quantize Toolbar -->
+            <div class="bg-[#151e32] border border-slate-700/80 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnToggleRecord" onclick="toggleLiveRecording()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm transition shadow-md shadow-rose-600/30 active:scale-95 flex items-center gap-2" title="Iniciar / Detener grabación en vivo (Espacio detiene)">
+                        <i class="fa-solid fa-circle text-[10px]"></i>
+                        <span>Grabar Ritmo</span>
+                    </button>
+                    <button id="btnToggleMetronome" onclick="toggleStandaloneMetronome()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition flex items-center gap-1.5" title="Encender o apagar el metrónomo para sentir el tempo antes y durante la grabación">
+                        <i class="fa-regular fa-bell"></i>
+                        <span>Metrónomo</span>
+                    </button>
+                    <button id="btnToggleCountIn" onclick="toggleRecorderCountIn()" class="px-2.5 py-2 rounded-xl bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/30 text-xs font-semibold transition flex items-center gap-1.5" title="Marcar 4 pulsos de cuenta regresiva antes de empezar a grabar">
+                        <i class="fa-solid fa-stopwatch"></i>
+                        <span>Pre-cuenta 4t</span>
+                    </button>
+
+                    <!-- Mixer de Volúmenes Separados: Tempo (Metrónomo) y Acordes -->
+                    <div class="flex items-center gap-3 bg-[#0e1424] px-3 py-1.5 rounded-xl border border-slate-700/80">
+                        <div class="flex flex-col w-20 sm:w-24" title="Volumen del metrónomo / clic de tempo">
+                            <div class="flex justify-between text-[10px] text-amber-300 font-semibold mb-0.5">
+                                <span>🔔 Tempo</span>
+                                <span id="lblMetroVol" class="font-mono-code text-amber-200">75%</span>
+                            </div>
+                            <input id="sliderMetroVol" type="range" min="0" max="100" value="75" oninput="onMetronomeVolumeChange(this.value)">
+                        </div>
+                        <div class="h-6 w-[1px] bg-slate-700/80"></div>
+                        <div class="flex flex-col w-20 sm:w-24" title="Volumen de los acordes (sincronizado con el sintetizador)">
+                            <div class="flex justify-between text-[10px] text-cyan-300 font-semibold mb-0.5">
+                                <span>🎹 Acordes</span>
+                                <span id="lblRecChordVol" class="font-mono-code text-cyan-200">85%</span>
+                            </div>
+                            <input id="sliderRecChordVol" type="range" min="0" max="100" value="85" oninput="updateSynthParam('volume', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pad Source, Smart Quantize & Sustain Mode -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <label for="recPadSourceSelect" class="text-[11px] text-slate-400">Pads:</label>
+                        <select id="recPadSourceSelect" onchange="onRecorderPadSourceChange(this.value)" class="bg-[#0e1424] border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-1.5 text-xs font-medium text-cyan-200 outline-none cursor-pointer">
+                            <option value="sequence" selected>🎹 Mi Secuencia (1–N)</option>
+                            <option value="palette">🎼 Paleta de Escala (1–0)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <label for="recQuantizeSelect" class="text-[11px] text-slate-400">Grilla:</label>
+                        <select id="recQuantizeSelect" onchange="onRecorderQuantizeChange(this.value)" class="bg-[#0e1424] border border-slate-700 focus:border-fuchsia-400 rounded-lg px-2 py-1.5 text-xs font-medium text-fuchsia-200 outline-none cursor-pointer" title="Ajusta automáticamente tu ritmo a la grilla musical sin destruir síncopas ni tresillos">
+                            <option value="smart" selected>🧠 Inteligente (Auto 1/4·1/8·1/16·3llo)</option>
+                            <option value="1_4">1/4 (Negras)</option>
+                            <option value="1_8">1/8 (Corcheas)</option>
+                            <option value="1_8t">1/8T (Tresillos)</option>
+                            <option value="1_16">1/16 (Semicorcheas)</option>
+                            <option value="free">Libre (Sin cuantizar)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <label for="recSustainSelect" class="text-[11px] text-slate-400">Duración:</label>
+                        <select id="recSustainSelect" onchange="onRecorderSustainChange(this.value)" class="bg-[#0e1424] border border-slate-700 focus:border-emerald-400 rounded-lg px-2 py-1.5 text-xs font-medium text-emerald-200 outline-none cursor-pointer" title="Legato une cada acorde hasta el siguiente; Duración Real respeta cortes staccato y silencios">
+                            <option value="legato" selected>🔗 Legato (Unir acordes)</option>
+                            <option value="real">✂️ Real (Silencios / Staccato)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Keyboard / Click Pads (1..9, 0) -->
+            <div id="recorderPadsGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+                <!-- Populated via JS -->
+            </div>
+
+            <!-- Recorded Take Playback, Visual Rhythm Grid & MIDI Export -->
+            <div class="flex flex-col gap-2 pt-2 border-t border-slate-800/80">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-sliders text-cyan-400"></i> Línea Rítmica Grabada (Cuantizada)
+                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btnPlayRecordedTake" onclick="toggleRecordedTakePlayback()" disabled class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Escuchar Toma</span>
+                        </button>
+                        <button id="btnExportRecordedMidi" onclick="exportRecordedTakeMIDI()" disabled class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-500 hover:from-cyan-400 hover:to-fuchsia-400 text-slate-950 font-extrabold text-xs transition shadow-md shadow-cyan-500/20 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" title="Descargar el MIDI completo de tu interpretación grabada con todos los ritmos y silencios">
+                            <i class="fa-solid fa-file-export"></i>
+                            <span>Exportar MIDI Grabado (FL Studio)</span>
+                        </button>
+                        <button id="btnClearRecordedTake" onclick="clearRecordedTake()" disabled class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <i class="fa-regular fa-trash-can"></i> Borrar Toma
+                        </button>
+                    </div>
+                </div>
+
+                <div id="recordedTakeTimeline">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: INTERACTIVE NOTE EDITOR (PIANO ROLL & VOICING TRANSFORMER) -->
         <section class="bg-[#111827] border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3">
             
             <!-- Editor Header & Quick Voicing Actions -->
@@ -362,7 +582,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">
-                                4. Editor Libre de Notas (Acorde Seleccionado)
+                                5. Editor Libre de Notas (Acorde Seleccionado)
                             </h2>
                             <span id="editingChordBadge" class="px-2.5 py-0.5 rounded-md font-mono-code font-bold text-xs bg-amber-500/20 text-amber-200 border border-amber-400/40">
                                 Paso #1: Cmaj7
@@ -406,6 +626,36 @@
                     <button onclick="transformSelectedChord('reset')" class="px-2.5 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-xs text-slate-400 hover:text-white border border-slate-700/60 transition" title="Restaurar las notas originales del acorde">
                         <i class="fa-solid fa-rotate-left"></i> Reset
                     </button>
+                </div>
+            </div>
+
+            <!-- SMART CHORD SUBSTITUTIONS BAR FOR SELECTED STEP -->
+            <div id="chordSubstitutionsPanel" class="bg-gradient-to-r from-[#131b2e] via-[#1a1833] to-[#131b2e] border border-fuchsia-500/30 rounded-xl p-3 flex flex-col gap-2.5 shadow-inner">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-fuchsia-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrows-rotate text-cyan-300"></i>
+                            <span id="chordSubTitle">Sustitutos Inteligentes para este Acorde</span>
+                        </span>
+                        <span id="chordSubContextPill" class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-slate-900/90 text-cyan-200 border border-slate-700">
+                            Contexto armónico
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button id="btnUndoChordSwap" onclick="undoLastChordSwap()" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 text-[11px] font-semibold transition" title="Volver al acorde anterior">
+                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                            <span>Deshacer</span>
+                        </button>
+                        <button onclick="refreshChordSubstitutions()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 text-[11px] font-semibold transition flex items-center gap-1.5" title="Explorar otra tanda de sustitutos compatibles">
+                            <i class="fa-solid fa-shuffle text-[10px]"></i>
+                            <span>Más Ideas</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="chordSubstitutionsGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                    <!-- Populated via JS -->
                 </div>
             </div>
 
@@ -491,13 +741,15 @@
     <!-- MÓDULOS DE DATOS Y CATÁLOGOS -->
     <script src="js/data/notes.js"></script>
     <script src="js/data/scales.js"></script>
-    <script src="js/data/presets.js"></script>
+    <script src="js/data/default-favorites.js"></script>
     <script src="js/data/chord-templates.js"></script>
     <script src="js/data/harmonic-rules.js"></script>
     <script src="js/data/synth-presets.js"></script>
+    <script src="js/data/arp-presets.js"></script>
 
     <!-- ESTADO DE LA APLICACIÓN -->
     <script src="js/state/store.js"></script>
+    <script src="js/state/favorites-store.js"></script>
 
     <!-- MOTOR ARMÓNICO -->
     <script src="js/harmony/midi-utils.js"></script>
@@ -505,14 +757,19 @@
     <script src="js/harmony/chord-builder.js"></script>
     <script src="js/harmony/voicing-transforms.js"></script>
     <script src="js/harmony/smart-generator.js"></script>
+    <script src="js/harmony/chord-substituter.js"></script>
 
     <!-- MOTOR DE AUDIO WEB AUDIO API -->
     <script src="js/audio/audio-context.js"></script>
     <script src="js/audio/ep-synth.js"></script>
+    <script src="js/audio/metronome.js"></script>
 
     <!-- SECUENCIADOR Y TRANSPORTE -->
+    <script src="js/sequencer/arpeggiator.js"></script>
     <script src="js/sequencer/transport.js"></script>
+    <script src="js/sequencer/tap-tempo.js"></script>
     <script src="js/sequencer/sequence-actions.js"></script>
+    <script src="js/sequencer/live-recorder.js"></script>
 
     <!-- EXPORTACIÓN -->
     <script src="js/export/midi-exporter.js"></script>
@@ -521,11 +778,15 @@
     <!-- INTERFAZ DE USUARIO (UI) -->
     <script src="js/ui/toast.js"></script>
     <script src="js/ui/transport-ui.js"></script>
+    <script src="js/ui/arp-ui.js"></script>
     <script src="js/ui/palette-ui.js"></script>
     <script src="js/ui/timeline-ui.js"></script>
+    <script src="js/ui/recorder-ui.js"></script>
     <script src="js/ui/piano-roll-ui.js"></script>
     <script src="js/ui/editor-ui.js"></script>
+    <script src="js/ui/chord-substituter-ui.js"></script>
     <script src="js/ui/generator-ui.js"></script>
+    <script src="js/ui/favorites-ui.js"></script>
     <script src="js/ui/shortcuts.js"></script>
 
     <!-- INICIALIZACIÓN -->
